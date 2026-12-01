@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hall Interactive</title>
+<style>
+  :root {
+    --bg: #1b1d21;
+    --glow: #272a30;
+    --card: #282b31;
+    --raised: #33373e;
+    --raised-2: #40454e;
+    --text: #ece6da;
+    --amber: #ffb020;
+    --amber-dim: rgba(255, 176, 32, 0.42);
+    --heading: 100px;
+    --body: 56px;
+    --caption: 40px;
+    --shadow: 0 28px 56px rgba(0, 0, 0, 0.42), 0 6px 14px rgba(0, 0, 0, 0.28);
+    --shadow-sm: 0 14px 28px rgba(0, 0, 0, 0.40), 0 3px 8px rgba(0, 0, 0, 0.26);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+    font-weight: 400;
+    touch-action: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  }
+  #stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px;
+    margin: -540px 0 0 -960px;
+    transform-origin: center center;
+    background: radial-gradient(ellipse 62% 62% at 50% 50%, var(--glow) 0%, var(--bg) 100%);
+  }
+  /* One frame and one wordmark, shared by every slide */
+  #frame {
+    position: absolute; left: 32px; top: 32px; right: 32px; bottom: 32px;
+    border: 2px solid var(--amber-dim);
+  }
+  #wordmark {
+    position: absolute; right: 88px; bottom: 88px;
+    font-size: var(--caption); line-height: 1; font-weight: 700;
+    color: var(--text); opacity: 0.5;
+  }
+
+  /* Content box: same margins inside the frame on every slide */
+  .slide {
+    position: absolute; left: 88px; top: 88px; width: 1744px; height: 840px;
+    display: flex; visibility: hidden;
+  }
+  .slide.active { visibility: visible; }
+  .split  { flex-direction: row; align-items: center; gap: 72px; }
+  .stack  { flex-direction: column; align-items: center; gap: 40px; }
+  /* padding-top offsets the wordmark strip so text sits on the slide's true centre */
+  .centre { flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-top: 64px; }
+  .rest   { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+
+  .display { font-size: 120px; font-weight: 700; line-height: 1.12; }
+  .heading { font-size: var(--heading); font-weight: 700; line-height: 1.12; text-align: center; }
+  .body    { font-size: var(--body); line-height: 1.3; }
+  .caption { font-size: var(--caption); line-height: 1.2; }
+  .words   { flex: 1; min-width: 0; text-align: left; }
+  .amber   { color: var(--amber); }
+  b, .bold { font-weight: 700; }
+
+  .card {
+    background: var(--card);
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+  }
+  .split > .card { flex: none; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+  /* Slides 1 and 6: screenshot on a card */
+  .pic { padding: 28px; }
+  img.shot { height: 784px; width: auto; display: block; border-radius: 20px; }
+  .missing {
+    width: 1084px; height: 784px;
+    border: 2px dashed rgba(236, 230, 218, 0.3); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: var(--caption);
+  }
+
+  /* Drawings */
+  svg { display: block; overflow: visible; }
+  svg text { font-family: inherit; fill: var(--text); }
+  .t-cap  { font-size: 40px; }
+  .line   { stroke: var(--text); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .panel  { fill: var(--raised); stroke: var(--text); stroke-width: 4; }
+  .f-amber { fill: var(--amber); }
+  svg text.f-amber { fill: var(--amber); }
+
+  /* Slide 2 */
+  .phone-card { width: 760px; }
+  img.photo { height: 780px; width: auto; display: block; border-radius: 28px; }
+
+  /* Slide 4 */
+  .chart { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 56px; }
+  .row { display: flex; align-items: center; height: 84px; margin-bottom: 36px; font-size: var(--body); line-height: 1; }
+  .row .lab { width: 260px; text-align: right; margin-right: 40px; flex: none; }
+  .row .bar { height: 84px; border-radius: 8px; background: var(--amber); opacity: 0.3; margin-right: 32px; flex: none; }
+  .row .bar.top { opacity: 1; }
+  .chart .caption { margin-top: 12px; text-align: center; }
+
+  /* Slide 5 */
+  .prompt { opacity: 0.6; margin-bottom: 48px; }
+  .struck { opacity: 0.5; text-decoration: line-through; margin-bottom: 110px; }
+
+  /* Slide 7 */
+  .chat { width: 940px; padding: 56px; flex-direction: column; align-items: stretch !important; justify-content: center; gap: 48px; }
+  .bubble {
+    max-width: 680px; padding: 32px 48px; border-radius: 48px;
+    font-size: var(--body); line-height: 1.25; text-align: left;
+    background: var(--raised); box-shadow: var(--shadow-sm);
+  }
+  .bubble.me   { align-self: flex-end; background: var(--raised-2); }
+  .bubble.them { align-self: flex-start; }
+
+  /* Slide 8 */
+  .flow { display: flex; align-items: center; }
+  .box {
+    width: 346px; height: 480px; padding: 24px; flex: none;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: var(--body); line-height: 1.25;
+  }
+  .box.goal { background: var(--amber); color: var(--bg); font-weight: 700; }
+  .flow svg { flex: none; }
+
+  .contact { margin-top: 48px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame"></div>
+
+  <!-- 1 -->
+  <section class="slide split">
+    <div class="card pic"><img class="shot" src="allison-tool.png" alt="allison-tool.png"></div>
+    <div class="words heading" style="text-align:left">Built <span class="amber">without</span> writing a line of code.</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide split">
+    <div class="card phone-card">
+      <img class="photo" src="phone-autocomplete.png" alt="A phone showing a half-typed text message with three suggested words">
+    </div>
+    <div class="words heading" style="text-align:left">You already use this every day.</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide centre">
+    <div class="body prompt">Finish this sentence.</div>
+    <div class="heading" style="white-space:nowrap">For breakfast this morning I had<span class="amber">...</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide stack">
+    <div class="heading">For breakfast this morning I had...</div>
+    <div class="rest">
+      <div class="card chart">
+        <div class="row"><span class="lab bold">coffee</span><span class="bar top" style="width:1107px"></span><span class="bold">41%</span></div>
+        <div class="row"><span class="lab">eggs</span><span class="bar" style="width:729px"></span><span>27%</span></div>
+        <div class="row"><span class="lab">cereal</span><span class="bar" style="width:486px"></span><span>18%</span></div>
+        <div class="row"><span class="lab">a taco</span><span class="bar" style="width:243px"></span><span>9%</span></div>
+        <div class="caption">Percentages for illustration only.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide centre">
+    <div class="body struck">I'd need to learn to code.</div>
+    <div class="display">I need to <span class="amber">describe</span><br>what I want.</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide split">
+    <div class="card pic"><img class="shot" src="claude-code-prompt.png" alt="claude-code-prompt.png"></div>
+    <div class="words heading" style="text-align:left"><span class="amber">Nothing</span> technical <span style="white-space:nowrap">in it.</span></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide split">
+    <div class="card chat">
+      <div class="bubble me">The totals are missing the cents.</div>
+      <div class="bubble them">Fixed, try again.</div>
+      <div class="bubble me">Now it works.</div>
+    </div>
+    <div class="words heading" style="text-align:left">A <span class="amber">conversation</span>, not a blueprint.</div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide stack">
+    <div class="heading">Finding your first tool.</div>
+    <div class="rest">
+      <div class="flow">
+        <div class="card box">Do I do this over and over?</div>
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <text class="t-cap" x="60" y="44" text-anchor="middle">yes</text>
+          <path class="line" d="M12 78H108M88 63L108 78L88 93"/>
+        </svg>
+        <div class="card box">Is it the same steps every time?</div>
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <text class="t-cap" x="60" y="44" text-anchor="middle">yes</text>
+          <path class="line" d="M12 78H108M88 63L108 78L88 93"/>
+        </svg>
+        <div class="card box">Is it moving information from one place to another?</div>
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <text class="t-cap" x="60" y="44" text-anchor="middle">yes</text>
+          <path class="line" d="M12 78H108M88 63L108 78L88 93"/>
+        </svg>
+        <div class="card box goal">Good first tool.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide centre">
+    <div class="display">What would you want it<br>to make for you <span class="amber">now</span>?</div>
+    <div class="body contact"><b>Matthew Hall</b><br>Hall Interactive LLC<br>EMAIL_GOES_HERE</div>
+  </section>
+
+  <div id="wordmark">Hall Interactive</div>
+</div>
+
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var current = 0;
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  function show(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (el, n) { el.classList.toggle('active', n === current); });
+  }
+  function toggleFullscreen() {
+    var d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+      (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    } else {
+      (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { show(current + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { show(current - 1); e.preventDefault(); }
+    else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); e.preventDefault(); }
+  });
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+
+  // Touch: swipe left / tap right half = next, swipe right / tap left half = previous
+  var touchX = null, touchY = null;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { touchX = null; return; }
+    touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - touchX, dy = t.clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+      show(current + (dx < 0 ? 1 : -1));
+    } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      show(current + (t.clientX >= window.innerWidth / 2 ? 1 : -1));
+    }
+    e.preventDefault();
+  });
+  document.addEventListener('touchcancel', function () { touchX = null; });
+
+  // Missing image -> plain placeholder naming the file
+  document.querySelectorAll('img.shot').forEach(function (img) {
+    function swap() {
+      var d = document.createElement('div');
+      d.className = 'missing';
+      d.textContent = img.getAttribute('src');
+      img.replaceWith(d);
+    }
+    if (img.complete && img.naturalWidth === 0) swap();
+    else img.addEventListener('error', swap);
+  });
+
+  fit();
+  show(0);
+})();
+</script>
+</body>
+</html>
