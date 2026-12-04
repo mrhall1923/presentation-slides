@@ -132,6 +132,14 @@
   .box.goal { background: var(--amber); color: var(--bg); font-weight: 700; }
   .flow svg { flex: none; }
 
+  /* Slide 9 */
+  .points { list-style: none; display: flex; flex-direction: column; gap: 56px; text-align: left; }
+  .points li { display: flex; align-items: flex-start; font-size: var(--caption); line-height: 1.2; }
+  .points li::before {
+    content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--amber); margin: 16px 32px 0 0;
+  }
+
   .contact { margin-top: 48px; }
 </style>
 </head>
@@ -223,9 +231,23 @@
   </section>
 
   <!-- 9 -->
+  <section class="slide stack">
+    <div class="heading">New ways of thinking.</div>
+    <div class="rest">
+      <ul class="points">
+        <li>Software used to be a product. Now it can be a tool built for one job.</li>
+        <li>AI can do the task once. Or it can build the tool that does it every time.</li>
+        <li>Don't just type. Show it a screenshot, a photo, a document or a screen recording.</li>
+        <li>Can't put it in writing? Use voice chat and talk it through.</li>
+        <li>Smarter models use more of your allowance. Match the model to the job.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 10 -->
   <section class="slide centre">
     <div class="display">What would you want it<br>to make for you <span class="amber">now</span>?</div>
-    <div class="body contact"><b>Matthew Hall</b><br>Hall Interactive LLC<br>EMAIL_GOES_HERE</div>
+    <div class="body contact"><b>Matthew Hall</b><br>Hall Interactive LLC<br>mrhall816@outlook.com</div>
   </section>
 
   <div id="wordmark">Hall Interactive</div>
